@@ -1,133 +1,210 @@
-buildscript {
+plugins {
+    id "idea"
+    id "maven-publish"
+    id "me.modmuss50.mod-publish-plugin" version "2.1.1" apply false
+    id "net.neoforged.moddev" version "2.0.80" apply false
+    id("fabric-loom") version("1.14.7") apply(false)
+    id("net.fabricmc.fabric-loom-companion") version("1.14.7")
+    id ("org.jetbrains.gradle.plugin.idea-ext") version "1.3"
+}
+
+def javaVersion = providers.gradleProperty("java_version").get().toInteger()
+
+allprojects {
+    version = "${rootProject.minecraft_version}-${rootProject.mod_version}"
+    group = rootProject.mod_group_id
+
     repositories {
-        maven { url = 'https://maven.minecraftforge.net' }
-        maven {
-            url = 'https://repo.spongepowered.org/repository/maven-public/'
-            content { includeGroup "org.spongepowered" }
-        }
+        mavenLocal()
         mavenCentral()
+        exclusiveContent {
+            forRepository {
+                maven {
+                    url = "https://www.cursemaven.com"
+                }
+            }
+            filter {
+                includeGroupAndSubgroups("curse.maven")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    url = "https://api.modrinth.com/maven/"
+                }
+            }
+            filter {
+                includeGroupAndSubgroups("maven.modrinth")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    url = "https://maven.blamejared.com"
+                }
+            }
+            filter {
+                includeGroupAndSubgroups("mezz.jei")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = "TerraformersMC"
+                    url = "https://maven.terraformersmc.com/"
+                }
+            }
+            filter {
+                includeGroupByRegex("dev\\.emi.*")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    url = "https://maven.shedaniel.me"
+                }
+            }
+            filter {
+                includeGroupAndSubgroups("me.shedaniel.cloth")
+                includeGroupAndSubgroups("me.shedaniel")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'Sherds API'
+                    url = 'https://dl.cloudsmith.io/public/thomasglasser/sherdsapi/maven/'
+                }
+            }
+            filter { includeGroupAndSubgroups "dev.thomasglasser.sherdsapi" }
+        }
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'TommyLib'
+                    url = 'https://dl.cloudsmith.io/public/thomasglasser/tommylib/maven/'
+                }
+            }
+            filter { includeGroupAndSubgroups "dev.thomasglasser.tommylib" }
+        }
     }
+
+    tasks.register('buildAndRelease') {
+        // matching() rather than tasks.build/tasks.publish: the root project has neither
+        dependsOn(tasks.matching { it.name == 'build' || it.name == 'publish' })
+    }
+}
+
+subprojects {
+    apply plugin: "java-library"
+    apply plugin: "maven-publish"
+    apply plugin: "me.modmuss50.mod-publish-plugin"
+    project.group = rootProject.group
+    project.version = rootProject.version
+
+    base {
+        archivesName.set("${rootProject.mod_id}-${name}")
+    }
+
     dependencies {
-        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '6.0.25'
-        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+        compileOnly "org.jetbrains:annotations:${jetbrains_annotations_version}"
+        compileOnly("com.google.auto.service:auto-service-annotations:${rootProject.auto_service_version}")
+        annotationProcessor("com.google.auto.service:auto-service:${rootProject.auto_service_version}")
     }
-}
 
-apply plugin: 'net.minecraftforge.gradle'
-apply plugin: 'maven-publish'
-apply plugin: 'eclipse'
-apply plugin: 'org.spongepowered.mixin'
+    // neoforge.mods.toml / fabric.mod.json / anything else in src/template/resources
+    apply from: rootProject.file("gradle/templates.gradle")
 
-version = "${minecraft_version}-${mod_version}"
-group = "noobanidus.mods.whoops"
-archivesBaseName = "whoops"
+    java {
+        if (JavaVersion.current() < JavaVersion.toVersion(javaVersion)) {
+            toolchain {
+                languageVersion = JavaLanguageVersion.of(javaVersion)
+            }
+        } else {
+            sourceCompatibility = JavaVersion.toVersion(javaVersion)
+            targetCompatibility = JavaVersion.toVersion(javaVersion)
+        }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+        withSourcesJar()
+    }
 
-sourceSets.main.resources {
-    srcDir 'src/generated/resources'
-}
+    javadoc {
+        options.tags = ["reason"]
+    }
 
-minecraft {
-    mappings channel: 'official', version: '1.20.1'
+    tasks.withType(JavaCompile).configureEach {
+        options.release.set(javaVersion)
+    }
 
-    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+    publishing {
+        tasks.publish.dependsOn build
 
-    runs {
-        client {
-            taskName 'runClient'
+        publications {
+            "${project.name}"(MavenPublication) {
+                artifactId = "${rootProject.mod_id}-${name}"
+                artifact jar
+                artifact project.sourcesJar {
+                    archiveClassifier.set('sources')
+                }
 
-            workingDirectory project.file('run')
+                pom {
+                    name = rootProject.mod_name
+                    description = rootProject.findProperty("mod_tagline") ?: rootProject.mod_description
+                    url = rootProject.sources_url
 
-            //property 'forge.logging.markers', 'CORE,REGISTRIES'
-            property 'forge.logging.console.level', 'debug'
+                    scm {
+                        connection = "scm:git:${rootProject.sources_url}.git"
+                        developerConnection = "scm:git:${rootProject.sources_url}.git"
+                        url = rootProject.sources_url
+                    }
 
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+                    licenses {
+                        license {
+                            name = rootProject.mod_license
+                            url = rootProject.license_url
+                        }
+                    }
 
-            mods {
-                whoops {
-                    source sourceSets.main
+                    developers {
+                        developer {
+                            id = rootProject.developer_id
+                            name = rootProject.developer_name
+                            email = rootProject.developer_email
+                        }
+                    }
                 }
             }
         }
 
-        server {
-            taskName 'runServer'
-
-            workingDirectory project.file('run')
-
-            //property 'forge.logging.markers', 'CORE,REGISTRIES'
-            property 'forge.logging.console.level', 'debug'
-
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-
-            mods {
-                whoops {
-                    source sourceSets.main
-                }
-            }
-        }
-
-        data {
-            taskName 'runData'
-
-            workingDirectory project.file('run')
-
-            //property 'forge.logging.markers', 'CORE,REGISTRIES'
-            property 'forge.logging.console.level', 'debug'
-
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-
-            args '--mod', 'whoops', '--all',
-                    '--output', file('src/generated/resources/'),
-                    '--existing', file('src/main/resources/')
-
-            mods {
-                whoops {
-                    source sourceSets.main
+        repositories {
+            // Without this guard an unset variable publishes to file:///null
+            def localMaven = System.getenv("local_maven")
+            if (localMaven) {
+                maven {
+                    url = "file:///${localMaven}"
                 }
             }
         }
     }
+
+    tasks.build.mustRunAfter tasks.clean
+    tasks.publish.mustRunAfter tasks.build
+    tasks.publishMods.mustRunAfter tasks.publish
+    tasks.buildAndRelease.dependsOn(tasks.clean, tasks.publish, tasks.publishMods)
 }
 
-repositories {
-    maven { url "https://maven.tterrag.com/" }
-    maven {
-        name = "Jared" // Patchouli, Botania, JEI
-        url = "https://maven.blamejared.com"
-    }
-    maven {
-        name = "curios"
-        url = "https://maven.theillusivec4.top/"
-    }
-}
+tasks.register("tagVersion") {
+    doLast {
+        def utils = project.objects.newInstance(ExecUtils)
+        def tagName = "${findProperty('git_tag_prefix') ?: ''}${minecraft_version}-${mod_version}"
 
-dependencies {
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+        def existing = utils.getExecOutput(["git", "tag", "--list", tagName])
+        if (existing == tagName) {
+            println "Tag $tagName already exists. Skipping."
+            return
+        }
 
-    implementation fg.deobf("vazkii.patchouli:Patchouli:1.20.1-84-FORGE") { transitive = false }
-    implementation fg.deobf("vazkii.botania:Botania:${botania_version}-FORGE-SNAPSHOT")
-
-    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:5.4.2+1.20.1:api")
-    runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:5.4.2+1.20.1")
-}
-
-jar {
-    manifest {
-        attributes([
-                "Specification-Title"     : "whoops",
-                "Specification-Vendor"    : "Noobanidus",
-                "Specification-Version"   : "1",
-                "Implementation-Title"    : project.name,
-                "Implementation-Version"  : "${version}",
-                "Implementation-Vendor"   : "noobanidus",
-                "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
-        ])
+        println "Creating git tag $tagName"
+        utils.getExecOutput(["git", "tag", tagName])
     }
 }
-
-jar.finalizedBy('reobfJar')

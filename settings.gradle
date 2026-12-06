@@ -1,0 +1,19 @@
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+        maven {
+            url = 'https://maven.fabricmc.net/'
+        }
+        maven { url = "https://maven.neoforged.net/" }
+    }
+}
+
+plugins {
+    // 1.0.0+ is required on Gradle 9 (older versions reference the removed JvmVendorSpec.IBM_SEMERU)
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = providers.gradleProperty("mod_name").get()
+
+include 'common', 'fabric', 'neoforge'

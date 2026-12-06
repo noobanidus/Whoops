@@ -1,59 +1,45 @@
-keystore.jks
-sign.bat
-/bin/
-# Forge
-/LICENSE-fml.txt
-/MinecraftForge-Credits.txt
-/MinecraftForge-License.txt
-/README.txt
-/CREDITS-fml.txt
-/forge-1.7.2*
-/logs/*
-/config/*
-/configs/*
-/asm/*
-/saves/*
-/usernamecache.json
-/options.txt
-/minetweaker.log
-/BotaniaVars.dat
-/.analytics/*
-/crash-reports/
-/scripts/*
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
 
-/bin/*
+# vim
+*~
 
-# Modproject
-/src/api/resources/*
-/mods/*
+# idea
+out
+*.ipr
+*.iws
+*.iml
+.idea
 
-# Gradle
-/.gradle
-/build
-/classes/
-# Eclipse
-/.classpath
-/.project
-/.settings
-/bin
-/eclipse/*
-/.metadata
-
-# IntelliJ IDEA
-/*.iml
-/*.ipr
-/*.iws
-/.idea
-/out
-
-# Debugging
-/run
-
-# OS X
-.DS_Store
+# gradle
+build
+.gradle
 
 # other
-/.nb-gradle/private/
-/common
+eclipse
+run
+/runs
+.gitattributes
+/deps
+/flatdir
 
-*.launch
+# Files from Forge MDK
+forge*changelog.txt
+.factorypath
+
+# songs
+*.ogg
+
+# Misc
+CHANGELOG_OLD.md
+oxipng.exe
+
+common/src/generated/resources/.cache/*
+datapacks/*/.cache/
+datapacks/*/*.zip
+datapacks/*.zip

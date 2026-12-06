@@ -1,0 +1,140 @@
+plugins {
+    id 'net.neoforged.moddev'
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+def extraModsDir = "extra-mods"
+def common = project(":common")
+
+repositories {
+    // Modrinth maven is already declared (exclusively) in the root build.gradle
+    flatDir {
+        name = "extra-mods"
+        dir file(extraModsDir)
+    }
+}
+
+dependencies {
+    compileOnly(common) {
+        transitive = false
+    }
+    implementation(annotationProcessor("io.github.llamalad7:mixinextras-common:${rootProject.mixin_extras_version}"))
+    implementation("io.github.llamalad7:mixinextras-neoforge:${rootProject.mixin_extras_version}")
+
+    // COMPAT (mod-specific: remove what this mod doesn't use)
+    compileOnly "dev.thomasglasser.sherdsapi:sherdsapi-neoforge-${minecraft_version}:${sherdsapi_version}"
+    implementation "maven.modrinth:jade:${rootProject.jade_version}+neoforge"
+
+    // Locally sourced extra mods for runtime (i.e. testing)
+    for (extraModJar in fileTree(dir: extraModsDir, include: '*.jar')) {
+        def basename = extraModJar.name.substring(0, extraModJar.name.length() - ".jar".length())
+        def versionSep = basename.lastIndexOf('-')
+        assert versionSep != -1
+        def artifactId = basename.substring(0, versionSep)
+        def version = basename.substring(versionSep + 1)
+        implementation "extra-mods:$artifactId:$version"
+    }
+}
+
+sourceSets {
+    gameTest {
+        java.srcDirs = ['src/gametest/java']
+        resources.srcDirs = ['src/gametest/resources']
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+        runtimeClasspath += output + sourceSets.main.runtimeClasspath
+    }
+}
+
+neoForge {
+    version = project.neoforge_version
+
+    parchment {
+        minecraftVersion = project.parchment_minecraft_version
+        mappingsVersion = project.parchment_mappings_version
+    }
+
+    // Common's AT has to be applied here too, because common's sources are compiled in this project.
+    // (The generated neoforge.mods.toml lists the same files, so they also apply in production.)
+    def atFiles = [
+            common.file("src/main/resources/META-INF/accesstransformer.cfg"),
+            project.file("src/main/resources/META-INF/accesstransformer_neoforge.cfg"),
+    ].findAll { it.exists() }
+    if (atFiles) {
+        accessTransformers {
+            atFiles.each {
+                from it
+                publish it
+            }
+        }
+    }
+
+    validateAccessTransformers.set(true)
+    addModdingDependenciesTo(sourceSets.gameTest)
+
+    mods {
+        // define mod <-> source bindings
+        // these are used to tell the game which sources are for which mod
+        // mostly optional in a single mod project
+        // but multi mod projects should define one per mod
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+            sourceSet(common.sourceSets.main)
+        }
+        "${mod_id}_gametest" {
+            sourceSet(sourceSets.gameTest)
+        }
+    }
+
+    runs {
+        configureEach {
+            logLevel = org.slf4j.event.Level.DEBUG
+
+            gameDirectory = project.file('run')
+
+            sourceSet = sourceSets.main
+            loadedMods.set([mods."${mod_id}"])
+        }
+
+        client {
+            client()
+            //systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+
+            if (project.hasProperty('mc_uuid')) {
+                programArguments.add("--uuid=${project.findProperty('mc_uuid')}")
+            }
+
+            if (project.hasProperty('mc_username')) {
+                programArguments.add("--username=${project.findProperty('mc_username')}")
+            }
+
+            if (project.hasProperty('mc_java_agent_path')) {
+                jvmArgument("-javaagent:${project.findProperty('mc_java_agent_path')}")
+            }
+        }
+
+        server {
+            server()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServer {
+            type = "gameTestServer"
+            sourceSet = sourceSets.gameTest
+            loadedMods.add(mods."${mod_id}_gametest")
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        clientData {
+            data()
+            programArguments.addAll '--all', '--mod', project.mod_id,
+                    '--existing', common.file("src/main/resources").absolutePath,
+                    '--output', common.file("src/generated/resources").absolutePath
+        }
+    }
+}
+
+apply from: rootProject.file("gradle/loader.gradle")
+apply from: rootProject.file("gradle/publishing.gradle")
