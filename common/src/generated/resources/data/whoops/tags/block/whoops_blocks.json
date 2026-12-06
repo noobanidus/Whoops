@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "botania:pure_daisy",
+      "required": false
+    },
+    {
+      "id": "botania:floating_pure_daisy",
+      "required": false
+    }
+  ]
+}
