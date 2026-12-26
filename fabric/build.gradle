@@ -1,20 +1,9 @@
 plugins {
     // Version comes from the root build.gradle
-    id 'fabric-loom'
+    id 'net.fabricmc.fabric-loom'
 }
 
 repositories {
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = "ParchmentMC"
-                url = "https://maven.parchmentmc.org"
-            }
-        }
-        filter {
-            includeGroupAndSubgroups("org.parchmentmc")
-        }
-    }
     exclusiveContent {
         forRepository {
             maven {
@@ -29,33 +18,22 @@ repositories {
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings(loom.layered {
-        it.officialMojangMappings()
-        it.parchment("org.parchmentmc.data:parchment-${project.parchment_minecraft_version}:${project.parchment_mappings_version}@zip")
-    })
     compileOnly(project.project(":common")) {
         transitive = false
     }
 
-    modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    implementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
     implementation(annotationProcessor("io.github.llamalad7:mixinextras-common:${rootProject.mixin_extras_version}"))
     implementation("io.github.llamalad7:mixinextras-fabric:${rootProject.mixin_extras_version}")
 
     // COMPAT (mod-specific: remove what this mod doesn't use)
-    modCompileOnly("com.terraformersmc:modmenu:${project.mod_menu_version}") {
-        transitive = false
-    }
-    modLocalRuntime("com.terraformersmc:modmenu:${project.mod_menu_version}") {
-        transitive = false
-    }
-
-    modImplementation "maven.modrinth:jade:${project.jade_version}+fabric"
-
-    modCompileOnly("me.shedaniel.cloth:cloth-config-fabric:${rootProject.cloth_config}")
-    modLocalRuntime("me.shedaniel.cloth:cloth-config-fabric:${rootProject.cloth_config}")
-    modCompileOnly "dev.thomasglasser.sherdsapi:sherdsapi-fabric-${minecraft_version}:${sherdsapi_version}"
+    compileOnly "dev.thomasglasser.sherdsapi:sherdsapi-fabric-${sherds_minecraft_version}:${sherdsapi_version}"
+    runtimeOnly "dev.thomasglasser.sherdsapi:sherdsapi-fabric-${sherds_minecraft_version}:${sherdsapi_version}"
+    compileOnly "maven.modrinth:jade:${project.jade_fabric_version}+fabric"
+    runtimeOnly "maven.modrinth:jade:${project.jade_fabric_version}+fabric"
+    include(implementation("com.teamresourceful.resourcefulconfig:resourcefulconfig-fabric-${rootProject.resourceful_config_minecraft_version}:${rootProject.resourceful_config_version}"))
 }
 
 loom {
@@ -102,6 +80,15 @@ loom {
         server {
             server()
             setConfigName("Fabric Server")
+        }
+    }
+}
+
+processResources {
+    // NeoForge reads custom blockstate models from "type", Fabric from "fabric:type"
+    filesMatching("assets/**/blockstates/*.json") {
+        filter { String line ->
+            line.replaceAll(/"type"\s*:/, '"fabric:type":')
         }
     }
 }

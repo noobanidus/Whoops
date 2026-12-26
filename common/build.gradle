@@ -29,18 +29,12 @@ dependencies {
     implementation(annotationProcessor("io.github.llamalad7:mixinextras-common:${rootProject.mixin_extras_version}"))
 
     // COMPAT (mod-specific: remove what this mod doesn't use)
-    compileOnly "dev.thomasglasser.sherdsapi:sherdsapi-common-${minecraft_version}:${sherdsapi_version}"
-    compileOnly("me.shedaniel.cloth:cloth-config-fabric:${rootProject.cloth_config}") { transitive = false }
-    compileOnly("maven.modrinth:jade:${rootProject.jade_version}+neoforge")
+    compileOnly "dev.thomasglasser.sherdsapi:sherdsapi-common-${sherds_minecraft_version}:${sherdsapi_version}"
+    compileOnly("maven.modrinth:jade:${rootProject.jade_neoforge_version}+neoforge")
 }
 
 neoForge {
     neoFormVersion = project.neoform_version
-
-    parchment {
-        minecraftVersion = project.parchment_minecraft_version
-        mappingsVersion = project.parchment_mappings_version
-    }
 
     def atFile = file("src/main/resources/META-INF/accesstransformer.cfg")
     if (atFile.exists()) {

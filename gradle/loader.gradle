@@ -8,7 +8,8 @@ processResources {
     from(common.sourceSets.main.resources)
 
     from(rootProject.file("datapacks")) {
-        into("datapacks")
+        // Fabric only finds built-in packs under resourcepacks/
+        into(project.name == "fabric" ? "resourcepacks" : "datapacks")
         def packs = (project.findProperty("bundled_datapacks") ?: "").toString().split(",")*.trim().findAll()
         if (packs) {
             packs.each { include("${it}/**") }

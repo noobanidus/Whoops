@@ -3,7 +3,7 @@ package noobanidus.mods.whoops.common;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -40,12 +40,12 @@ public class WhoopsAPI {
       {1, -1}, {1, 0}, {1, 1}
   };
 
-  public static ResourceLocation rl(String path) {
+  public static Identifier rl(String path) {
     return rl(MODID, path);
   }
 
-  public static ResourceLocation rl(String namespace, String path) {
-    return ResourceLocation.fromNamespaceAndPath(namespace, path);
+  public static Identifier rl(String namespace, String path) {
+    return Identifier.fromNamespaceAndPath(namespace, path);
   }
 
   public static InteractionResult onRightClick(InteractionHand curHand, Player player, BlockPos pos, Level level, BlockHitResult hitResult) {

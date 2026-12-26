@@ -140,7 +140,7 @@ sourceSets.main.resources.srcDir(generateModMetadata)
 plugins.withId("net.neoforged.moddev") {
     neoForge.ideSyncTask(generateModMetadata)
 }
-plugins.withId("fabric-loom") {
+if (loader == "fabric") {
     if (rootProject.plugins.hasPlugin("org.jetbrains.gradle.plugin.idea-ext")) {
         rootProject.idea.project.settings.taskTriggers.afterSync(generateModMetadata.get())
     }

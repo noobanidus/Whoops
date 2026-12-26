@@ -55,10 +55,10 @@ def changelogText = providers.provider {
 }
 
 publishMods {
-    file = (tasks.findByName("remapJar") ?: tasks.jar).archiveFile
+    file = tasks.jar.archiveFile
     modLoaders.add(loader)
     type = [STABLE: STABLE, BETA: BETA, ALPHA: ALPHA][(project.findProperty("release_type") ?: "STABLE").toString().toUpperCase()]
-    displayName = "${base.archivesName.get()}-${fullVersion}"
+    displayName = "${rootProject.mod_id}-${loader}-${fullVersion}"
     changelog.set(changelogText)
 
     def cfId = prop("curseforge_id")
