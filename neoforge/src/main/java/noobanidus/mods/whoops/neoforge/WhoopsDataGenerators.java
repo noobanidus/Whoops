@@ -5,6 +5,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.KeyTagProvider;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -38,7 +39,7 @@ public class WhoopsDataGenerators {
           .addOptional(ResourceKey.create(Registries.BLOCK, WhoopsAPI.rl("botania", "pure_daisy")))
           .addOptional(ResourceKey.create(Registries.BLOCK, WhoopsAPI.rl("botania", "floating_pure_daisy")))
       // For testing porpoises
-      /*          .addOptional(ResourceLocation.withDefaultNamespace("torch"))*/;
+/*                .addOptional(ResourceKey.create(Registries.BLOCK, Identifier.withDefaultNamespace("torch")))*/;
     }
   }
 }
