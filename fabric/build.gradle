@@ -28,12 +28,13 @@ dependencies {
     implementation(annotationProcessor("io.github.llamalad7:mixinextras-common:${rootProject.mixin_extras_version}"))
     implementation("io.github.llamalad7:mixinextras-fabric:${rootProject.mixin_extras_version}")
 
-    // COMPAT (mod-specific: remove what this mod doesn't use)
-    compileOnly "dev.thomasglasser.sherdsapi:sherdsapi-fabric-${sherds_minecraft_version}:${sherdsapi_version}"
-    runtimeOnly "dev.thomasglasser.sherdsapi:sherdsapi-fabric-${sherds_minecraft_version}:${sherdsapi_version}"
-    compileOnly "maven.modrinth:jade:${project.jade_fabric_version}+fabric"
-    runtimeOnly "maven.modrinth:jade:${project.jade_fabric_version}+fabric"
-    include(implementation("com.teamresourceful.resourcefulconfig:resourcefulconfig-fabric-${rootProject.resourceful_config_minecraft_version}:${rootProject.resourceful_config_version}"))
+    if (usesCompat("jade")) {
+        compileOnly "maven.modrinth:jade:${project.jade_fabric_version}+fabric"
+        runtimeOnly "maven.modrinth:jade:${project.jade_fabric_version}+fabric"
+    }
+    if (usesCompat("resourceful_config")) {
+        include(implementation("com.teamresourceful.resourcefulconfig:resourcefulconfig-fabric-${rootProject.resourceful_config_minecraft_version}:${rootProject.resourceful_config_version}"))
+    }
 }
 
 loom {
@@ -91,6 +92,10 @@ processResources {
             line.replaceAll(/"type"\s*:/, '"fabric:type":')
         }
     }
+}
+
+if (file("mod.gradle").exists()) {
+    apply from: "mod.gradle"
 }
 
 apply from: rootProject.file("gradle/loader.gradle")

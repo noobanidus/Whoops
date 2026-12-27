@@ -24,12 +24,13 @@ dependencies {
     implementation(annotationProcessor("io.github.llamalad7:mixinextras-common:${rootProject.mixin_extras_version}"))
     implementation("io.github.llamalad7:mixinextras-neoforge:${rootProject.mixin_extras_version}")
 
-    // COMPAT (mod-specific: remove what this mod doesn't use)
-    compileOnly "dev.thomasglasser.sherdsapi:sherdsapi-neoforge-${sherds_minecraft_version}:${sherdsapi_version}"
-    runtimeOnly "dev.thomasglasser.sherdsapi:sherdsapi-neoforge-${sherds_minecraft_version}:${sherdsapi_version}"
-    compileOnly "maven.modrinth:jade:${rootProject.jade_neoforge_version}+neoforge"
-    //runtimeOnly "maven.modrinth:jade:${rootProject.jade_neoforge_version}+neoforge"
-    jarJar(implementation("com.teamresourceful.resourcefulconfig:resourcefulconfig-neoforge-${rootProject.resourceful_config_minecraft_version}:${rootProject.resourceful_config_version}"))
+    if (usesCompat("jade")) {
+        compileOnly "maven.modrinth:jade:${rootProject.jade_neoforge_version}+neoforge"
+        //runtimeOnly "maven.modrinth:jade:${rootProject.jade_neoforge_version}+neoforge"
+    }
+    if (usesCompat("resourceful_config")) {
+        jarJar(implementation("com.teamresourceful.resourcefulconfig:resourcefulconfig-neoforge-${rootProject.resourceful_config_minecraft_version}:${rootProject.resourceful_config_version}"))
+    }
 
     // Locally sourced extra mods for runtime (i.e. testing)
     for (extraModJar in fileTree(dir: extraModsDir, include: '*.jar')) {
@@ -112,6 +113,10 @@ neoForge {
                     '--output', common.file("src/generated/resources").absolutePath
         }
     }
+}
+
+if (file("mod.gradle").exists()) {
+    apply from: "mod.gradle"
 }
 
 apply from: rootProject.file("gradle/loader.gradle")

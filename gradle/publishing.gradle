@@ -1,5 +1,5 @@
 // CurseForge / Modrinth / Discord publishing. Applied from fabric/ and neoforge/.
-// Everything is driven by gradle.properties and keyed off the project name.
+// Everything is driven by mod.properties and keyed off the project name.
 
 def loader      = project.name
 def loaderName  = [fabric: "Fabric", neoforge: "NeoForge"].get(loader, loader.capitalize())
@@ -26,10 +26,12 @@ def changelogText = providers.provider {
     def previousVersionCommit = {
         def current = rootProject.mod_version.toString()
         def valueAt = { String commit ->
-            git(['show', "${commit}:gradle.properties"]).readLines()
-                    .find { it.startsWith("mod_version=") }?.substring("mod_version=".length())?.trim()
+            ["mod.properties", "gradle.properties"].findResult { file ->
+                git(['show', "${commit}:${file}"]).readLines()
+                        .find { it.startsWith("mod_version=") }?.substring("mod_version=".length())?.trim()
+            }
         }
-        def commits = git(['log', '--format=%H', '-n', '50', '-G', '^mod_version=', '--', 'gradle.properties']).readLines()
+        def commits = git(['log', '--format=%H', '-n', '50', '-G', '^mod_version=', '--', ':/mod.properties', ':/gradle.properties']).readLines()
 
         String previous = null
         String found = ""

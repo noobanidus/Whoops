@@ -28,9 +28,9 @@ dependencies {
     compileOnly "io.github.llamalad7:mixinextras-common:${project.mixin_extras_version}"
     implementation(annotationProcessor("io.github.llamalad7:mixinextras-common:${rootProject.mixin_extras_version}"))
 
-    // COMPAT (mod-specific: remove what this mod doesn't use)
-    compileOnly "dev.thomasglasser.sherdsapi:sherdsapi-common-${sherds_minecraft_version}:${sherdsapi_version}"
-    compileOnly("maven.modrinth:jade:${rootProject.jade_neoforge_version}+neoforge")
+    if (usesCompat("jade")) {
+        compileOnly("maven.modrinth:jade:${rootProject.jade_neoforge_version}+neoforge")
+    }
 }
 
 neoForge {
@@ -57,4 +57,8 @@ sourceSets {
 
 tasks.named("processResources") {
     exclude(".cache/**")
+}
+
+if (file("mod.gradle").exists()) {
+    apply from: "mod.gradle"
 }

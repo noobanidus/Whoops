@@ -9,6 +9,10 @@ plugins {
 
 def javaVersion = providers.gradleProperty("java_version").get().toInteger()
 
+ext.usesCompat = { String name ->
+    (findProperty("compat") ?: "").toString().split(",")*.trim().contains(name)
+}
+
 allprojects {
     version = rootProject.mod_version
     group = rootProject.mod_group_id
@@ -110,8 +114,9 @@ subprojects {
         compileOnly("com.google.auto.service:auto-service-annotations:${rootProject.auto_service_version}")
         annotationProcessor("com.google.auto.service:auto-service:${rootProject.auto_service_version}")
 
-        // COMPAT (mod-specific: remove what this mod doesn't use)
-        implementation "com.teamresourceful.resourcefulconfig:resourcefulconfig-common-${rootProject.resourceful_config_minecraft_version}:${rootProject.resourceful_config_version}"
+        if (usesCompat("resourceful_config")) {
+            implementation "com.teamresourceful.resourcefulconfig:resourcefulconfig-common-${rootProject.resourceful_config_minecraft_version}:${rootProject.resourceful_config_version}"
+        }
     }
 
     // neoforge.mods.toml / fabric.mod.json / anything else in src/template/resources

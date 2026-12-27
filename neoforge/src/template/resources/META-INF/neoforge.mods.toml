@@ -1,5 +1,5 @@
 # Generated from neoforge/src/template/resources by the generateModMetadata task.
-# Values come from gradle.properties; see gradle/templates.gradle for the full list.
+# Values come from mod.properties and gradle.properties; see gradle/templates.gradle for the full list.
 
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
@@ -35,5 +35,5 @@ ${neoforge_access_transformers}
     ordering="NONE"
     side="BOTH"
 
-# neoforge_depends_<modid> / neoforge_optional_<modid> from gradle.properties
+# neoforge_depends_<modid> / neoforge_optional_<modid> from mod.properties
 ${neoforge_dependencies}
