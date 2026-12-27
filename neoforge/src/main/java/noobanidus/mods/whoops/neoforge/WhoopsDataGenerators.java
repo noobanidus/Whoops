@@ -18,7 +18,7 @@ public class WhoopsDataGenerators {
   @SubscribeEvent
   public static void gatherData(GatherDataEvent.Client event) {
     DataGenerator gen = event.getGenerator();
-    event.getGenerator().addProvider(true, new BlockTags(gen.getPackOutput(), event.getLookupProvider()));
+    event.getGenerator().addProvider(true, new BlockTags(gen.getPackOutput(), event.getReloadableLookupProvider()));
   }
 
   public static class BlockTags extends BlockTagsProvider {
